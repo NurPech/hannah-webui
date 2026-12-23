@@ -8,6 +8,7 @@ from hannah_proto.v2 import hannah_pb2
 
 class FakeHannahClient:
     def __init__(self):
+        self.legacy_core = False
         self._rooms = {
             "kueche": "Küche",
             "wohnzimmer": "Wohnzimmer",
@@ -328,6 +329,7 @@ class FakeHannahClient:
                 id=uid, user_name=u["user_name"], display_name=u["display_name"],
                 trust_level=u["trust_level"], active=u["active"], system_messages=u["system_messages"],
                 email=u["email"], type=u["type"], linked_accounts=u["linked_accounts"],
+                night_end=u.get("night_end", ""),
             ))
         return users
 
@@ -349,7 +351,7 @@ class FakeHannahClient:
         }
         return True, "created"
 
-    def update_user(self, user_id, display_name, email, user_type, is_active, password=""):
+    def update_user(self, user_id, display_name, email, user_type, is_active, password="", night_end=None):
         if user_id not in self._user_records:
             return False, "User nicht gefunden."
         u = self._user_records[user_id]
@@ -357,6 +359,8 @@ class FakeHannahClient:
         u["email"] = email.strip() or u["email"]
         u["type"] = user_type or u["type"]
         u["active"] = bool(is_active)
+        if night_end is not None:
+            u["night_end"] = night_end
         return True, "updated"
 
     def delete_user(self, user_id):

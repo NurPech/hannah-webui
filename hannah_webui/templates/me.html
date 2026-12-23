@@ -27,6 +27,20 @@
     </form>
   </div>
 
+  {% if not legacy_core %}
+  <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+    <h3 class="text-sm font-semibold text-gray-100 mb-3">Aufwachzeit</h3>
+    <form method="post" action="{{ url_for('me.update_my_night_end') }}">
+      <div class="max-w-xs">
+        <input type="time" name="night_end" value="{{ night_end }}" aria-label="Aufwachzeit"
+               class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 transition-colors">
+        <p class="text-xs text-gray-500 mt-1">Hannah holt dich zu dieser Zeit automatisch aus dem Schlafen. Leer = aus.</p>
+      </div>
+      <button class="mt-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-3 py-1.5 text-sm font-medium transition-colors">Speichern</button>
+    </form>
+  </div>
+  {% endif %}
+
   <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
     <h3 class="text-sm font-semibold text-gray-100 mb-3">Verknüpfte Konten</h3>
     <div class="space-y-2">

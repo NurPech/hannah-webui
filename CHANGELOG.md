@@ -22,6 +22,13 @@ All notable changes are documented here, in the [Keep a Changelog](https://keepa
     `**BREAKING:**` prefix within their category. Every entry ends with `Refs #ID`.
 -->
 
+## 2.16.0
+### Added
+- Wake-up time per user (`night_end`): Hannah ends a user's sleep state automatically at this time, leaving it empty turns the function off. Editable on your own account page and on the user edit page. Refs #85
+
+### Changed
+- Raised the pin to `hannah-proto>=5.7.0`. Refs #85
+
 ## 2.15.4
 ### Changed
 - The header navigation is grouped by purpose with subtle dividers (desktop only): daily use (Verlauf, Nachrichten), house & hardware (Räume, Gruppen, Satelliten, Geräte, BLE-Tags, Cars) and configuration & admin (Trigger, User, Settings, Logs). "Settings" moved from the middle of the hardware pages to the admin group. Refs #83

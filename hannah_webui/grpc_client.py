@@ -53,6 +53,13 @@ class HannahClient:
         assert self._stubs, "call connect() first"
         return self._stubs.resolve_translated()
 
+    @property
+    def legacy_core(self) -> bool:
+        """True if Core only serves hannah.v1, so v2-only fields don't exist there."""
+        assert self._stubs, "call connect() first"
+        self._stubs.resolve()
+        return self._stubs.previous
+
     def close(self) -> None:
         if self._raw_channel:
             self._raw_channel.unsubscribe(self._on_connectivity)
@@ -175,11 +182,11 @@ class HannahClient:
         ))
         return resp.ok, resp.message
 
-    def update_user(self, user_id: int, display_name: str, email: str, user_type: str, is_active: bool, password: str = "") -> tuple[bool, str]:
+    def update_user(self, user_id: int, display_name: str, email: str, user_type: str, is_active: bool, password: str = "", night_end: str | None = None) -> tuple[bool, str]:
         assert self._stub, "call connect() first"
         resp = self._stub.UpdateUser(hannah_pb2.UpdateUserRequest(
             user_id=user_id, display_name=display_name, email=email, type=user_type,
-            is_active=is_active, password=password,
+            is_active=is_active, password=password, night_end=night_end,
         ))
         return resp.ok, resp.message
 

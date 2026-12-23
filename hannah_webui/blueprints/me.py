@@ -63,6 +63,7 @@ def me():
     return render_template(
         "me.html", display_name=session.get("display_name"),
         linked_accounts=linked_accounts, telegram_login_url=telegram_login_url,
+        legacy_core=hannah.legacy_core, night_end=user.night_end if user else "",
         telegram_deep_link=telegram_deep_link,
         entra_configured=entra_configured(),
         alarms=alarms, satellites=satellites, weekday_names=_WEEKDAY_NAMES,
@@ -187,6 +188,24 @@ def update_my_password():
         return redirect(url_for("me.me"))
     ok, message = hannah.update_user(user.id, user.display_name, user.email, user.type, user.active, password)
     flash(message if not ok else "Passwort geändert.", "danger" if not ok else "success")
+    return redirect(url_for("me.me"))
+
+
+@bp.route("/me/night-end", methods=["POST"])
+@login_required
+def update_my_night_end():
+    hannah = get_hannah()
+    user = next((u for u in hannah.get_users() if u.id == session["user_id"]), None)
+    if user is None:
+        flash("User nicht gefunden.", "danger")
+        return redirect(url_for("me.me"))
+    night_end = request.form.get("night_end", "").strip()
+    # UpdateUser has no presence on the other fields (is_active would become False),
+    # so the current values go along unchanged.
+    ok, message = hannah.update_user(
+        user.id, user.display_name, user.email, user.type, user.active, night_end=night_end,
+    )
+    flash(message if not ok else "Aufwachzeit gespeichert.", "danger" if not ok else "success")
     return redirect(url_for("me.me"))
 
 

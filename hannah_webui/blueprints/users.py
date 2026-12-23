@@ -66,13 +66,18 @@ def edit_user(user_id: int):
         password = request.form.get("password", "").strip()
         trust_level = int(request.form.get("trust_level") or user.trust_level)
         system_messages = bool(request.form.get("system_messages"))
-        ok, message = hannah.update_user(user_id, display_name, email, user_type, is_active, password)
+        # The form has no night_end field against a hannah.v1 Core; only send it when it changed.
+        night_end = request.form.get("night_end", user.night_end).strip()
+        ok, message = hannah.update_user(
+            user_id, display_name, email, user_type, is_active, password,
+            night_end=night_end if night_end != user.night_end else None,
+        )
         if not ok:
             flash(message, "danger")
         hannah.set_trust_level(user_id, trust_level)
         hannah.set_system_messages(user_id, system_messages)
         return redirect(url_for("users.users"))
-    return render_template("user_edit.html", user=user, types=_USER_TYPES)
+    return render_template("user_edit.html", user=user, types=_USER_TYPES, legacy_core=hannah.legacy_core)
 
 
 @bp.route("/users/<int:user_id>/delete", methods=["POST"])

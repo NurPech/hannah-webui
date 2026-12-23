@@ -222,6 +222,19 @@ class TestMe:
         body = logged_in_client.get(resp.headers["Location"]).get_data(as_text=True)
         assert "stimmen nicht überein" in body
 
+    def test_set_and_clear_night_end(self, logged_in_client, hannah):
+        logged_in_client.post("/me/night-end", data={"night_end": "07:30"})
+        user = next(u for u in hannah.get_users() if u.night_end == "07:30")
+        assert user.active
+        assert 'value="07:30"' in logged_in_client.get("/me").get_data(as_text=True)
+        logged_in_client.post("/me/night-end", data={"night_end": ""})
+        assert not any(u.night_end for u in hannah.get_users())
+
+    def test_night_end_hidden_on_legacy_core(self, admin_client, hannah):
+        hannah.legacy_core = True
+        for url in ("/me", "/users/1/edit"):
+            assert 'name="night_end"' not in admin_client.get(url).get_data(as_text=True)
+
 
 class TestAlarms:
     def test_me_lists_own_seeded_alarm(self, logged_in_client):
@@ -908,6 +921,14 @@ class TestUsers:
         assert hannah._user_records[1]["display_name"] == "Leonie G."
         assert hannah._user_records[1]["trust_level"] == 9
         assert hannah._user_records[1]["system_messages"] is True
+
+    def test_edit_user_sets_night_end(self, admin_client, hannah):
+        admin_client.post("/users/1/edit", data={
+            "display_name": "Leonie", "email": "leonie@example.com", "type": "roomie",
+            "is_active": "on", "night_end": "06:45",
+        })
+        assert hannah._user_records[1]["night_end"] == "06:45"
+        assert 'value="06:45"' in admin_client.get("/users/1/edit").get_data(as_text=True)
 
     def test_delete_user(self, admin_client, hannah):
         admin_client.post("/users/1/delete")
