@@ -493,6 +493,18 @@ def _parse_presence_source_rows(form) -> list[dict]:
     return rows
 
 
+def _group_by_value(mapping: dict) -> list[tuple[str, list[str]]]:
+    """Groups a mapping by target value (e.g. category_words: light -> licht, lampe, ...).
+    Returns [] unless every value is set and there are at least two keys per value on
+    average — otherwise the plain key/value grid is the better editor."""
+    groups: dict[str, list[str]] = {}
+    for key, value in mapping.items():
+        groups.setdefault(value, []).append(key)
+    if not groups or "" in groups or len(mapping) < 2 * len(groups):
+        return []
+    return list(groups.items())
+
+
 def _prepare_setting_row(s) -> dict:
     """Leitet den No-Code-Render-Typ aus der Form des JSON-decodierten Werts ab, ohne dass
     Core einen Typ mitschicken muss: ein String wird zum Text-Editor, eine Liste von Strings
@@ -512,11 +524,11 @@ def _prepare_setting_row(s) -> dict:
         return {"setting": s, "value_type": "text", "text_value": parsed}
 
     if isinstance(parsed, list) and all(isinstance(x, str) for x in parsed):
-        return {"setting": s, "value_type": "list", "list_rows": parsed + [""] * _SETTINGS_NEW_ROWS}
+        return {"setting": s, "value_type": "list", "list_items": [x for x in parsed if x.strip()]}
 
     if isinstance(parsed, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in parsed.items()):
         rows = list(parsed.items()) + [("", "")] * _SETTINGS_NEW_ROWS
-        return {"setting": s, "value_type": "keyvalue", "kv_rows": rows}
+        return {"setting": s, "value_type": "keyvalue", "kv_rows": rows, "kv_groups": _group_by_value(parsed)}
 
     pretty_value = s.value
     try:

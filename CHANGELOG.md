@@ -22,6 +22,12 @@ All notable changes are documented here, in the [Keep a Changelog](https://keepa
     `**BREAKING:**` prefix within their category. Every entry ends with `Refs #ID`.
 -->
 
+
+## 2.16.1
+### Changed
+- Settings page: categories moved into a sidebar with a single content column, empty categories are hidden. String lists are edited as chips, and mappings with several keys per target (e.g. `category_words`) are grouped by target. Refs #87
+- Own account page: split into the sidebar sections daily use (alarms, wake-up time), voice and account, in a single column. Alarms no longer have a one-time/recurring switch: selecting weekdays makes them recurring, otherwise the date applies. Refs #88
+
 ## 2.16.0
 ### Added
 - Wake-up time per user (`night_end`): Hannah ends a user's sleep state automatically at this time, leaving it empty turns the function off. Editable on your own account page and on the user edit page. Refs #85

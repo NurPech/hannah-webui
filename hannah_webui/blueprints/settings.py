@@ -20,7 +20,11 @@ def settings():
         settings_by_cat.setdefault(s.category_id, []).append(_prepare_setting_row(s))
     for items in settings_by_cat.values():
         items.sort(key=lambda v: v["setting"].name)
-    return render_template("settings.html", categories=categories_sorted, settings_by_cat=settings_by_cat)
+    filled = [c for c in categories_sorted if settings_by_cat[c.id]]
+    wanted = request.args.get("category", type=int)
+    selected = next((c for c in filled if c.id == wanted), filled[0] if filled else None)
+    items = settings_by_cat[selected.id] if selected else []
+    return render_template("settings.html", categories=filled, selected=selected, items=items)
 
 
 @bp.route("/settings/<int:setting_id>/update", methods=["POST"])
@@ -48,4 +52,4 @@ def update_setting(setting_id: int):
     ok, message = hannah.update_setting(setting_id, value_json)
     if not ok:
         flash(message, "danger")
-    return redirect(url_for("settings.settings"))
+    return redirect(url_for("settings.settings", category=request.form.get("category", type=int)))

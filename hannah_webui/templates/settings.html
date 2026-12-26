@@ -1,78 +1,131 @@
 {% extends "base.html" %}
 {% block title %}Settings{% endblock %}
 {% block content %}
-<div class="flex items-center justify-between mb-4">
-  <h2 class="text-lg font-semibold text-gray-100">Settings</h2>
-  <span class="text-xs text-gray-500">Entsprechen 1:1 dem, was früher in config.yaml stand.</span>
-</div>
+{% set field = "bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-emerald-500 transition-colors" %}
+{% set add_field = "bg-transparent border border-dashed border-gray-600 rounded-full px-3 py-1 text-sm focus:outline-none focus:border-emerald-500 transition-colors" %}
 
-{% if not categories %}
-<div class="bg-gray-900 border border-gray-800 rounded-lg p-8 text-center text-gray-500">Keine Settings-Kategorien vorhanden.</div>
-{% endif %}
+{% macro chip(name, value, pair_value=none) %}
+<span data-chip class="inline-flex items-center gap-1 bg-gray-800 border border-gray-700 rounded-full pl-3 pr-1 py-0.5 text-sm">
+  <span data-chip-text class="break-all">{{ value }}</span>
+  <input type="hidden" name="{{ name }}" value="{{ value }}">
+  {% if pair_value is not none %}<input type="hidden" name="kv_value" value="{{ pair_value }}">{% endif %}
+  <button type="button" data-chip-remove aria-label="{{ value }} entfernen"
+          class="w-6 h-6 rounded-full text-gray-500 hover:text-red-400 transition-colors">&times;</button>
+</span>
+{% endmacro %}
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-  {% for category in categories %}
-  <div class="bg-gray-900 border border-gray-800 rounded-lg">
-    <div class="px-4 py-2.5 border-b border-gray-800">
-      <h3 class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">{{ category.name }}</h3>
-    </div>
-    <div class="divide-y divide-gray-800">
-      {% for item in settings_by_cat.get(category.id, []) %}
-      {% set setting = item.setting %}
-      <form method="post" action="{{ url_for('settings.update_setting', setting_id=setting.id) }}" class="px-4 py-3">
-        <div class="flex items-baseline justify-between gap-3 mb-2">
-          <label class="text-sm font-medium text-gray-200">{{ setting.name }}</label>
-          {% if item.value_type == 'json' %}<span class="text-[10px] font-mono uppercase tracking-wide text-gray-600 shrink-0">Erweitert</span>{% endif %}
-        </div>
-        <input type="hidden" name="value_type" value="{{ item.value_type }}">
-
-        {% if item.value_type == 'text' %}
-        <textarea name="text_value" rows="5"
-                  class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 transition-colors resize-y">{{ item.text_value }}</textarea>
-
-        {% elif item.value_type == 'bool' %}
-        <label class="inline-flex items-center gap-3 cursor-pointer select-none">
-          <input type="checkbox" name="bool_value" value="true" {% if item.bool_value %}checked{% endif %} class="peer sr-only">
-          <span class="relative w-10 h-5.5 rounded-full bg-gray-700 border border-gray-600 transition-colors peer-checked:bg-emerald-600 peer-checked:border-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500
-                       after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-gray-300 after:transition-transform peer-checked:after:translate-x-[18px] peer-checked:after:bg-white"></span>
-          <span class="text-sm text-gray-500 peer-checked:hidden">Nein</span>
-          <span class="text-sm text-emerald-400 hidden peer-checked:inline">Ja</span>
-        </label>
-
-        {% elif item.value_type == 'list' %}
-        <div class="space-y-1.5">
-          {% for v in item.list_rows %}
-          <input type="text" name="list_item" value="{{ v }}"
-                 class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-emerald-500 transition-colors">
-          {% endfor %}
-        </div>
-
-        {% elif item.value_type == 'keyvalue' %}
-        <div class="space-y-1.5">
-          {% for k, v in item.kv_rows %}
-          <div class="grid grid-cols-2 gap-2">
-            <input type="text" name="kv_key" value="{{ k }}" placeholder="Key"
-                   class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm font-mono focus:outline-none focus:border-emerald-500 transition-colors">
-            <input type="text" name="kv_value" value="{{ v }}" placeholder="Value"
-                   class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-emerald-500 transition-colors">
-          </div>
-          {% endfor %}
-        </div>
-
-        {% else %}
-        <textarea name="value" rows="3"
-                  class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-emerald-500 transition-colors resize-y">{{ item.pretty_value }}</textarea>
-        {% endif %}
-
-        <div class="mt-2 flex justify-end">
-          <button class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-3 py-1.5 text-xs font-medium transition-colors">Speichern</button>
-        </div>
-      </form>
-      {% else %}
-      <div class="px-4 py-3 text-xs text-gray-500">Noch keine Settings in dieser Kategorie.</div>
+<div class="flex flex-col md:flex-row gap-4 md:gap-8 md:items-start">
+  <nav aria-label="Kategorien" class="md:w-52 md:shrink-0">
+    <h2 class="text-lg font-semibold text-gray-100 mb-3">Settings</h2>
+    <div class="flex flex-wrap md:flex-col gap-1">
+      {% for category in categories %}
+      <a href="{{ url_for('settings.settings', category=category.id) }}" {% if category.id == selected.id %}aria-current="page"{% endif %}
+         class="px-3 py-2 rounded-lg text-sm transition-colors {% if category.id == selected.id %}bg-gray-800 text-gray-100{% else %}text-gray-500 hover:text-gray-300{% endif %}">{{ category.name }}</a>
       {% endfor %}
     </div>
+  </nav>
+
+  <div class="flex-1 min-w-0 max-w-4xl space-y-4">
+    {% if not categories %}
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-8 text-center text-gray-500">Keine Settings vorhanden.</div>
+    {% endif %}
+
+    {% for item in items %}
+    {% set setting = item.setting %}
+    <form method="post" action="{{ url_for('settings.update_setting', setting_id=setting.id) }}"
+          class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+      <div class="flex items-baseline justify-between gap-3 mb-3">
+        <h3 class="text-sm font-semibold text-gray-100">{{ setting.name }}</h3>
+        {% if item.value_type == 'json' %}<span class="text-[10px] font-mono uppercase tracking-wide text-gray-600 shrink-0">Erweitert</span>{% endif %}
+      </div>
+      <input type="hidden" name="value_type" value="{{ item.value_type }}">
+      <input type="hidden" name="category" value="{{ selected.id }}">
+
+      {% if item.value_type == 'text' %}
+      <textarea name="text_value" rows="16" aria-label="{{ setting.name }}" class="w-full {{ field }} py-2 leading-relaxed resize-y">{{ item.text_value }}</textarea>
+
+      {% elif item.value_type == 'bool' %}
+      <label class="inline-flex items-center gap-3 cursor-pointer select-none">
+        <input type="checkbox" name="bool_value" value="true" {% if item.bool_value %}checked{% endif %} aria-label="{{ setting.name }}" class="peer sr-only">
+        <span class="relative w-10 h-5.5 rounded-full bg-gray-700 border border-gray-600 transition-colors peer-checked:bg-emerald-600 peer-checked:border-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500
+                     after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-gray-300 after:transition-transform peer-checked:after:translate-x-[18px] peer-checked:after:bg-white"></span>
+        <span class="text-sm text-gray-500 peer-checked:hidden">Nein</span>
+        <span class="text-sm text-emerald-400 hidden peer-checked:inline">Ja</span>
+      </label>
+
+      {% elif item.value_type == 'list' %}
+      <div class="flex flex-wrap items-center gap-2" data-chip-group>
+        {% for v in item.list_items %}{{ chip('list_item', v) }}{% endfor %}
+        <input type="text" name="list_item" data-chip-add placeholder="+ Eintrag" aria-label="Eintrag hinzufügen" class="{{ add_field }} w-48">
+        <template>{{ chip('list_item', '') }}</template>
+      </div>
+
+      {% elif item.value_type == 'keyvalue' and item.kv_groups %}
+      <div class="divide-y divide-gray-800">
+        {% for target, words in item.kv_groups %}
+        <div class="flex flex-col sm:flex-row gap-2 py-3 first:pt-0">
+          <span class="sm:w-32 shrink-0 text-sm font-mono text-emerald-400 py-1 break-all">{{ target }}</span>
+          <div class="flex flex-wrap items-center gap-2" data-chip-group>
+            {% for k in words %}{{ chip('kv_key', k, target) }}{% endfor %}
+            <span class="contents">
+              <input type="text" name="kv_key" data-chip-add placeholder="+ Wort" aria-label="Wort für {{ target }} hinzufügen" class="{{ add_field }} w-32">
+              <input type="hidden" name="kv_value" value="{{ target }}">
+            </span>
+            <template>{{ chip('kv_key', '', target) }}</template>
+          </div>
+        </div>
+        {% endfor %}
+        <div class="flex flex-col sm:flex-row gap-2 pt-3">
+          <input type="text" name="kv_value" placeholder="Neues Ziel" aria-label="Neues Ziel" class="{{ field }} sm:w-32 font-mono">
+          <input type="text" name="kv_key" placeholder="Erstes Wort" aria-label="Erstes Wort zum neuen Ziel" class="{{ field }} sm:w-48">
+        </div>
+      </div>
+
+      {% elif item.value_type == 'keyvalue' %}
+      <div class="space-y-1.5">
+        {% for k, v in item.kv_rows %}
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" name="kv_key" value="{{ k }}" placeholder="Key" class="w-full {{ field }} font-mono">
+          <input type="text" name="kv_value" value="{{ v }}" placeholder="Value" class="w-full {{ field }}">
+        </div>
+        {% endfor %}
+      </div>
+
+      {% else %}
+      <textarea name="value" rows="8" aria-label="{{ setting.name }}" class="w-full {{ field }} py-2 font-mono resize-y">{{ item.pretty_value }}</textarea>
+      {% endif %}
+
+      <div class="mt-3 flex justify-end">
+        <button class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-3 py-1.5 text-sm font-medium transition-colors">Speichern</button>
+      </div>
+    </form>
+    {% endfor %}
   </div>
-  {% endfor %}
 </div>
+
+<script>
+(function () {
+  document.addEventListener("click", function (e) {
+    var button = e.target.closest("[data-chip-remove]");
+    if (button) button.closest("[data-chip]").remove();
+  });
+  // Text left in the add field is submitted with the form anyway; Enter only turns it into a chip.
+  document.querySelectorAll("[data-chip-add]").forEach(function (input) {
+    input.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || e.isComposing) return;
+      e.preventDefault();
+      var value = input.value.trim();
+      if (!value) return;
+      var group = input.closest("[data-chip-group]");
+      var chip = group.querySelector("template").content.firstElementChild.cloneNode(true);
+      chip.querySelector("[data-chip-text]").textContent = value;
+      chip.querySelector("input").value = value;
+      chip.querySelector("[data-chip-remove]").setAttribute("aria-label", value + " entfernen");
+      var anchor = input.parentElement === group ? input : input.parentElement;
+      group.insertBefore(chip, anchor);
+      input.value = "";
+    });
+  });
+})();
+</script>
 {% endblock %}

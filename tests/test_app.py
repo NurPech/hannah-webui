@@ -517,39 +517,56 @@ class TestSatellitePermissions:
 
 class TestSettings:
     def test_settings_lists_seeded_category_and_value(self, admin_client):
-        resp = admin_client.get("/settings")
+        resp = admin_client.get("/settings?category=1")
         body = resp.get_data(as_text=True)
         assert "nlu" in body
         assert "turn_on_words" in body
         assert "einschalten" in body
 
 
-    def test_settings_renders_list_type_as_line_inputs(self, admin_client):
-        resp = admin_client.get("/settings")
+    def test_settings_renders_list_type_as_chips(self, admin_client):
+        resp = admin_client.get("/settings?category=1")
         body = resp.get_data(as_text=True)
         assert 'name="list_item" value="an"' in body
         assert 'name="list_item" value="einschalten"' in body
 
     def test_settings_renders_text_type_with_real_newline(self, admin_client):
-        resp = admin_client.get("/settings")
+        resp = admin_client.get("/settings?category=2")
         body = resp.get_data(as_text=True)
         assert "Du bist Hannah.\nDeine Antworten" in body
 
     def test_settings_renders_keyvalue_type_as_kv_inputs(self, admin_client):
-        resp = admin_client.get("/settings")
+        resp = admin_client.get("/settings?category=3")
         body = resp.get_data(as_text=True)
         assert 'name="kv_key" value="on"' in body
         assert 'name="kv_value" value="on"' in body
 
     def test_settings_renders_bool_type_as_checked_toggle(self, admin_client):
-        body = admin_client.get("/settings").get_data(as_text=True)
+        body = admin_client.get("/settings?category=1").get_data(as_text=True)
         assert 'name="bool_value" value="true" checked' in body
 
     def test_settings_renders_false_bool_as_unchecked_toggle(self, admin_client, hannah):
         hannah._settings[4]["value"] = False
-        body = admin_client.get("/settings").get_data(as_text=True)
+        body = admin_client.get("/settings?category=1").get_data(as_text=True)
         assert 'name="bool_value"' in body
         assert 'name="bool_value" value="true" checked' not in body
+
+    def test_settings_shows_one_category_and_hides_empty_ones(self, admin_client, hannah):
+        hannah._categories[4] = "ble"
+        body = admin_client.get("/settings?category=2").get_data(as_text=True)
+        assert "system_prompt" in body
+        assert "turn_on_words" not in body
+        assert ">ble</a>" not in body
+
+    def test_settings_groups_mapping_by_shared_target(self, admin_client, hannah):
+        hannah._settings[3]["value"] = {"licht": "light", "lampe": "light"}
+        body = admin_client.get("/settings?category=3").get_data(as_text=True)
+        assert 'name="kv_key" value="lampe"' in body
+        assert 'placeholder="Neues Ziel"' in body
+
+    def test_update_setting_returns_to_its_category(self, admin_client):
+        resp = admin_client.post("/settings/1/update", data={"value_type": "list", "category": "1"})
+        assert resp.headers["Location"].endswith("/settings?category=1")
 
     def test_update_setting_bool_type_checked(self, admin_client, hannah):
         admin_client.post("/settings/4/update", data={"value_type": "bool", "bool_value": "true"})
